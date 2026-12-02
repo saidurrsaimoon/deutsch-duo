@@ -184,7 +184,7 @@ service cloud.firestore {
       allow read: if isCouple();
       allow create: if isCouple()
         && userId == request.auth.uid
-        && request.resource.data.keys().hasOnly(['name', 'photoData', 'lastSeen', 'online'])
+        && request.resource.data.keys().hasOnly(['name', 'photoData', 'lastSeen', 'online', 'fcms'])
         && optionalText(request.resource.data, 'name', 40)
         && (!('photoData' in request.resource.data)
             || (request.resource.data.photoData is string
@@ -192,11 +192,14 @@ service cloud.firestore {
         && (!('lastSeen' in request.resource.data)
             || request.resource.data.lastSeen is int)
         && (!('online' in request.resource.data)
-            || request.resource.data.online is bool);
+            || request.resource.data.online is bool)
+        && (!('fcms' in request.resource.data)
+            || (request.resource.data.fcms is list
+                && request.resource.data.fcms.size() <= 20));
       allow update: if isCouple()
         && userId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'photoData', 'lastSeen', 'online'])
+             .hasOnly(['name', 'photoData', 'lastSeen', 'online', 'fcms'])
         && optionalText(request.resource.data, 'name', 40)
         && (!('photoData' in request.resource.data)
             || (request.resource.data.photoData is string
@@ -204,7 +207,10 @@ service cloud.firestore {
         && (!('lastSeen' in request.resource.data)
             || request.resource.data.lastSeen is int)
         && (!('online' in request.resource.data)
-            || request.resource.data.online is bool);
+            || request.resource.data.online is bool)
+        && (!('fcms' in request.resource.data)
+            || (request.resource.data.fcms is list
+                && request.resource.data.fcms.size() <= 20));
       allow delete: if false;
     }
 
