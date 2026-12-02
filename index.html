@@ -64,10 +64,23 @@ const allowed=["R0xCX48rkDa9VyyK7tDkyyH5qIk1","lGnuAexcJzaJLMsIjYKeR4bzyXJ3"],na
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let user=null,tab=(location.pathname.endsWith("/chat.html")||new URLSearchParams(location.search).get("page")==="chat")?"chat":"home",privateKey=null,privateItems=[],privateUnsub=null,unsubs=[],data={moments:[],letters:[],dates:[],meets:[],chat:[]},profiles={},opened=null,editMessage=null,heartbeat=null,replyMessage=null,chatFilter="",chatWallpaper=0,otherTyping=false,typingLastSent=0,typingTimer=null,notificationPrimed=new Set(),showPinnedOnly=false,activeMenuMessage=null;
 const otherUid=()=>allowed.find(x=>x!==user?.uid),otherName=()=>names[otherUid()]||"Nadiya",today=()=>new Date().toISOString().slice(0,10),profile=()=>profiles[user?.uid]||{};
-window.onNativePushToken=async token=>{if(!user||!allowed.includes(user.uid)||!token)return;try{await setDoc(doc(db,"users",user.uid),{fcms:arrayUnion(token),name:names[user.uid]},{merge:true});console.log("Native notification token saved")}catch(error){console.warn("Could not save native notification token:",error)}};
-window.onNativePushError=message=>toast(message||"Phone notifications could not be enabled.");
+window.onNativePushToken=async token=>{
+ if(!user||!allowed.includes(user.uid)||!token)return;
+ try{
+  await setDoc(doc(db,"users",user.uid),{fcms:arrayUnion(token),name:names[user.uid]},{merge:true});
+  localStorage.setItem("ourlife-notifications","on");
+  console.log("Native notification token saved for",user.uid);
+  toast("Notifications are enabled on this phone.");
+ }catch(error){console.warn("Could not save native notification token:",error);toast("Could not register notifications: "+(error.message||"Firebase error"))}
+};
+window.onNativePushError=message=>{console.warn("Native push setup:",message);toast(message||"Phone notifications could not be enabled.")};
 async function enableAppNotifications(){
- if(user&&window.OurLifeAndroid){localStorage.setItem("ourlife-notifications","on");window.OurLifeAndroid.enablePush(user.uid);toast("Allow notifications in the Android permission prompt.");return}
+ if(user&&window.OurLifeAndroid){
+  localStorage.setItem("ourlife-notifications","on");
+  window.OurLifeAndroid.enablePush(user.uid);
+  toast("Requesting phone notification permission…");
+  return;
+ }
  if(!("Notification"in window)){toast("Notifications are not supported on this device.");return}
  const permission=await Notification.requestPermission();
  if(permission==="granted"){localStorage.setItem("ourlife-notifications","on");toast("Notifications enabled")}else toast("Notification permission was not granted.");
@@ -77,14 +90,18 @@ async function pushChatMessage(messageText){
   const partnerId=otherUid();if(!partnerId||!user)return;
   const partner=await getDoc(doc(db,"users",partnerId));
   const tokens=[...new Set((partner.data()?.fcms||[]).filter(value=>typeof value==="string"&&value.length>20))].slice(-3);
-  if(!tokens.length)return;
+  if(!tokens.length){console.warn("No registered FCM token for partner",partnerId);toast("Message sent. Partner phone has not registered notifications yet.");return}
   const idToken=await user.getIdToken();
   const response=await fetch("https://our-life-push-api.saidur-r-saimoon.workers.dev/",{
    method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
    body:JSON.stringify({tokens,title:names[user.uid]||"Our Life",body:String(messageText||"New message").slice(0,140)})
   });
+  const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error("Push server HTTP "+response.status);
- }catch(error){console.warn("Chat notification could not be sent:",error)}
+  const failed=(result.results||[]).filter(item=>!item.ok);
+  if(failed.length){console.warn("FCM delivery errors:",failed);throw new Error(failed.map(item=>item.error||("FCM "+item.status)).join("; "))}
+  console.log("FCM accepted notification",result);
+ }catch(error){console.warn("Chat notification could not be sent:",error);toast("Chat message sent, but notification failed: "+error.message)}
 }
 function toast(s){const el=document.createElement("div");el.className="toast";el.textContent=s;document.body.append(el);setTimeout(()=>el.remove(),2800)}
 function clean(){unsubs.forEach(f=>f());unsubs=[];notificationPrimed.clear();showPinnedOnly=false;replyMessage=null;clearTimeout(typingTimer);privateKey=null;privateItems=[];if(privateUnsub){privateUnsub();privateUnsub=null}if(heartbeat)clearInterval(heartbeat);heartbeat=null;data={moments:[],letters:[],dates:[],meets:[],chat:[]};profiles={}}
@@ -164,7 +181,7 @@ async function deriveVaultKey(pin,salt){const material=await crypto.subtle.impor
 function bytesToB64(value){const bytes=new Uint8Array(value);let binary="";for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(binary)}
 async function encryptVault(value,key){const iv=crypto.getRandomValues(new Uint8Array(12)),bytes=new TextEncoder().encode(JSON.stringify(value)),cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,bytes);return {iv:bytesToB64(iv),cipher:bytesToB64(cipher)}}
 async function decryptVault(record,key){const iv=Uint8Array.from(atob(record.iv),c=>c.charCodeAt(0)),cipher=Uint8Array.from(atob(record.cipher),c=>c.charCodeAt(0)),plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,cipher);return JSON.parse(new TextDecoder().decode(plain))}
-async function unlockPrivate(){const pin=$("#privatePin")?.value||"";if(!/^\d{6,12}$/.test(pin)){toast("Use a 6–12 digit PIN.");return}try{const metaRef=doc(db,"privateVaultMeta","couple"),snap=await getDoc(metaRef);let salt;if(!snap.exists()){salt=crypto.getRandomValues(new Uint8Array(16));const key=await deriveVaultKey(pin,salt),test=await encryptVault({check:"our-life-private-vault"},key);await setDoc(metaRef,{salt:btoa(String.fromCharCode(...salt)),iv:test.iv,cipher:test.cipher,createdAt:serverTimestamp()});privateKey=key}else{salt=Uint8Array.from(atob(snap.data().salt),c=>c.charCodeAt(0));const key=await deriveVaultKey(pin,salt);const test=await decryptVault({iv:snap.data().iv,cipher:snap.data().cipher},key);if(test.check!=="our-life-private-vault")throw Error("Wrong PIN");privateKey=key}if(privateUnsub)privateUnsub();privateUnsub=onSnapshot(query(collection(db,"privateMoments"),orderBy("createdAt","desc")),async ss=>{privateItems=[];for(const d of ss.docs){try{const value=await decryptVault(d.data(),privateKey);privateItems.push({id:d.id,...value})}catch{}}if(tab==="private")render()});render()}catch(e){toast(e.message==="Wrong PIN"?"Incorrect PIN.": "Private vault error: "+e.message)}}
+async function unlockPrivate(){const pin=$("#privatePin")?.value||"";if(!/^\d{4,12}$/.test(pin)){toast("Use your 4–12 digit PIN.");return}try{const metaRef=doc(db,"privateVaultMeta","couple"),snap=await getDoc(metaRef);let salt;if(!snap.exists()){salt=crypto.getRandomValues(new Uint8Array(16));const key=await deriveVaultKey(pin,salt),test=await encryptVault({check:"our-life-private-vault"},key);await setDoc(metaRef,{salt:btoa(String.fromCharCode(...salt)),iv:test.iv,cipher:test.cipher,createdAt:serverTimestamp()});privateKey=key}else{salt=Uint8Array.from(atob(snap.data().salt),c=>c.charCodeAt(0));const key=await deriveVaultKey(pin,salt);const test=await decryptVault({iv:snap.data().iv,cipher:snap.data().cipher},key);if(test.check!=="our-life-private-vault")throw Error("Wrong PIN");privateKey=key}if(privateUnsub)privateUnsub();privateUnsub=onSnapshot(query(collection(db,"privateMoments"),orderBy("createdAt","desc")),async ss=>{privateItems=[];for(const d of ss.docs){try{const value=await decryptVault(d.data(),privateKey);privateItems.push({id:d.id,...value})}catch{}}if(tab==="private")render()});render()}catch(e){toast(e.message==="Wrong PIN"?"Incorrect PIN.": "Private vault error: "+e.message)}}
 async function savePrivate(){
  if(!privateKey){toast("Unlock the private section first.");return}
  const title=$("#privateTitle")?.value.trim()||"",files=[...($("#privateFiles")?.files||[])],links=[...document.querySelectorAll('#privateLinks input[name="privateLink"]')].map(x=>x.value.trim()).filter(Boolean);
@@ -183,7 +200,7 @@ async function savePrivate(){
  }catch(e){toast("Could not save: "+e.message)}
 }
 function privatePage(){
- if(!privateKey)return header()+'<div class="eyebrow">ONLY FOR US</div><h1>Private space</h1><div class="panel private-lock"><div style="font-size:32px">🔒</div><h3>Private moments</h3><p class="muted">This hidden space is protected by your shared PIN. Photos and links are encrypted before they are saved.</p><input class="field" id="privatePin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter 6–12 digit PIN"><button class="primary" id="unlockPrivate">Unlock / Set PIN</button></div>';
+ if(!privateKey)return header()+'<div class="eyebrow">ONLY FOR US</div><h1>Private space</h1><div class="panel private-lock"><div style="font-size:32px">🔒</div><h3>Private moments</h3><p class="muted">This hidden space is protected by your shared PIN. Photos and links are encrypted before they are saved.</p><input class="field" id="privatePin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter your 4–12 digit PIN"><button class="primary" id="unlockPrivate">Unlock / Set PIN</button></div>';
  return header()+'<div class="eyebrow">LOCKED WITH YOUR SHARED PIN</div><h1>Private moments</h1><div class="panel"><h3>Add a private moment</h3><input class="field" id="privateTitle" placeholder="Moment title"><label class="muted">Choose multiple photos together</label><input class="field" id="privateFiles" type="file" accept="image/*" multiple><label class="muted">Google Drive links</label><div id="privateLinks"><input class="field" name="privateLink" type="url" placeholder="Paste Google Drive link"></div><button type="button" class="secondary" id="addPrivateLink">＋ Add another link</button><button class="primary" style="margin-top:12px" id="savePrivate">Save private moment</button></div><div class="panel"><h3>Saved private moments</h3><div id="privateGallery">'+privateGroupsHtml()+'</div></div><button class="secondary" id="lockPrivate">Lock now</button>';
 }
 function settings(){const theme=localStorage.getItem("ourlife-theme")||"dark";return header()+'<div class="eyebrow">PERSONAL SPACE</div><h1>Settings</h1><div class="panel"><div class="profile-row">'+avatar(user.uid,76)+'<div><b>'+esc(names[user.uid])+'</b><div class="muted">'+esc(user.email||"")+'</div></div></div><h3 style="margin-top:18px">Profile photo</h3><p class="muted">Choose a picture. It will be resized and saved to your Firebase Firestore profile.</p><input class="field" id="profileFile" type="file" accept="image/*"><button class="primary" id="saveProfile">Save profile photo</button></div><div class="panel"><h3>Appearance</h3><p class="muted">Choose the look of Our Life.</p><div class="themegrid">'+[["dark","Rose night",["#10131f","#f18caf","#a98bfa"]],["light","Soft daylight",["#f7f4f2","#d94f88","#8466d8"]],["midnight","Midnight blue",["#080d1c","#71b7ff","#9a8cff"]],["lavender","Lavender dream",["#171329","#d5a2ff","#8d9cff"]],["forest","Quiet forest",["#0d1b18","#81d8b0","#c0d98a"]],["sunset","Golden hour",["#21151a","#ffad86","#f17cae"]],["obsidian","Obsidian black",["#08090d","#d6b7ff","#8a9cff"]],["ocean","Deep ocean",["#071923","#55d6d2","#6ea8ff"]],["crimson","Crimson night",["#1c0b14","#ff668c","#ffb36b"]],["amethyst","Amethyst dark",["#120d20","#c49aff","#f18acb"]],["emerald","Emerald night",["#071812","#67e0a3","#b6d66d"]]].map(t=>'<button class="theme '+(theme===t[0]?"active":"")+'" data-theme="'+t[0]+'"><div class="swatches">'+t[2].map(c=>'<i style="background:'+c+'"></i>').join("")+'</div>'+t[1]+'</button>').join("")+'</div></div><div class="panel"><h3>Account</h3><p class="muted">Signed in as '+esc(user.email||"")+'</p><button class="secondary" id="logout">Sign out</button></div><div class="panel"><h3>Privacy & storage</h3><p class="muted">Photos are compressed before saving in Firestore. Keep them under about 700 KB each. For large original photo/video storage, Firebase Storage may require a paid billing plan.</p></div>'}
