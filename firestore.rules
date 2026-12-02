@@ -1,0 +1,218 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowedUids() {
+      return [
+        'R0xCX48rkDa9VyyK7tDkyyH5qIk1',
+        'lGnuAexcJzaJLMsIjYKeR4bzyXJ3'
+      ];
+    }
+
+    function isCouple() {
+      return request.auth != null && request.auth.uid in allowedUids();
+    }
+
+    function validMemberList(value) {
+      return value is list && value.size() <= 2 && value.hasOnly(allowedUids());
+    }
+
+    function optionalText(data, field, maxLength) {
+      return !(field in data) ||
+        (data[field] is string && data[field].size() <= maxLength);
+    }
+
+    function validSharedEntry(data) {
+      return data.keys().hasOnly(['uid', 'title', 'date', 'createdAt', 'desc'])
+        && data.uid == request.auth.uid
+        && data.title is string && data.title.size() <= 180
+        && data.date is string && data.date.size() <= 30
+        && data.createdAt is timestamp
+        && optionalText(data, 'desc', 10000);
+    }
+
+    function validSharedEntryUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'desc'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 180
+        && optionalText(request.resource.data, 'desc', 10000);
+    }
+
+    function validChatReactionUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+        && request.resource.data.reactions is map
+        && request.resource.data.reactions.keys().hasOnly(allowedUids())
+        && request.resource.data.reactions.keys().hasAny([request.auth.uid])
+        && request.resource.data.reactions[request.auth.uid] in ['❤️', '😂', '😮', '😢', '😡', '👍']
+        && request.resource.data.reactions.diff(resource.data.get('reactions', {}))
+             .affectedKeys().hasOnly([request.auth.uid]);
+    }
+
+    // Shared memories. Photo files and Drive links are kept on the memory document.
+    match /mems/{memoryId} {
+      allow read: if isCouple();
+      allow create: if isCouple()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'title', 'date', 'createdAt', 'desc',
+          'photoData', 'photoLinks', 'photo', 'likes', 'savedBy'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 180
+        && request.resource.data.date is string
+        && request.resource.data.date.size() <= 30
+        && request.resource.data.createdAt is timestamp
+        && optionalText(request.resource.data, 'desc', 5000)
+        && optionalText(request.resource.data, 'photoData', 700000)
+        && optionalText(request.resource.data, 'photo', 3000)
+        && (!('photoLinks' in request.resource.data)
+            || (request.resource.data.photoLinks is list
+                && request.resource.data.photoLinks.size() <= 50))
+        && (!('likes' in request.resource.data)
+            || validMemberList(request.resource.data.likes))
+        && (!('savedBy' in request.resource.data)
+            || validMemberList(request.resource.data.savedBy));
+
+      allow update: if isCouple()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'savedBy'])
+        && (!('likes' in request.resource.data)
+            || validMemberList(request.resource.data.likes))
+        && (!('savedBy' in request.resource.data)
+            || validMemberList(request.resource.data.savedBy));
+
+      allow delete: if isCouple() && resource.data.uid == request.auth.uid;
+    }
+
+    match /letters/{entryId} {
+      allow read: if isCouple();
+      allow create: if isCouple() && validSharedEntry(request.resource.data);
+      allow update: if isCouple() && validSharedEntryUpdate();
+      allow delete: if isCouple();
+    }
+
+    match /dates/{entryId} {
+      allow read: if isCouple();
+      allow create: if isCouple() && validSharedEntry(request.resource.data);
+      allow update: if isCouple() && validSharedEntryUpdate();
+      allow delete: if isCouple();
+    }
+
+    match /meets/{entryId} {
+      allow read: if isCouple();
+      allow create: if isCouple() && validSharedEntry(request.resource.data);
+      allow update: if isCouple() && validSharedEntryUpdate();
+      allow delete: if isCouple();
+    }
+
+    match /chat/{messageId} {
+      allow read: if isCouple();
+
+      allow create: if isCouple()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'text', 'createdAt', 't', 'deliveredTo', 'seenBy'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.t is int
+        && validMemberList(request.resource.data.deliveredTo)
+        && request.resource.data.deliveredTo.hasAll([request.auth.uid])
+        && validMemberList(request.resource.data.seenBy)
+        && request.resource.data.seenBy.hasAll([request.auth.uid]);
+
+      allow update: if isCouple() && (
+        (
+          resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['text', 'edited', 'editedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasAny(['text'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 2000
+          && request.resource.data.edited == true
+          && request.resource.data.editedAt is timestamp
+        )
+        ||
+        (
+          resource.data.uid != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['deliveredTo', 'seenBy'])
+          && request.resource.data.diff(resource.data).affectedKeys().size() > 0
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['deliveredTo'])
+            || (validMemberList(request.resource.data.deliveredTo)
+                && request.resource.data.deliveredTo.hasAll([request.auth.uid]))
+          )
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['seenBy'])
+            || (validMemberList(request.resource.data.seenBy)
+                && request.resource.data.seenBy.hasAll([request.auth.uid]))
+          )
+        )
+        ||
+        validChatReactionUpdate()
+      );
+
+      allow delete: if isCouple() && resource.data.uid == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow read: if isCouple();
+      allow create: if isCouple()
+        && userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'photoData', 'lastSeen', 'online'])
+        && optionalText(request.resource.data, 'name', 40)
+        && (!('photoData' in request.resource.data)
+            || (request.resource.data.photoData is string
+                && request.resource.data.photoData.size() <= 500000))
+        && (!('lastSeen' in request.resource.data)
+            || request.resource.data.lastSeen is int)
+        && (!('online' in request.resource.data)
+            || request.resource.data.online is bool);
+      allow update: if isCouple()
+        && userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'photoData', 'lastSeen', 'online'])
+        && optionalText(request.resource.data, 'name', 40)
+        && (!('photoData' in request.resource.data)
+            || (request.resource.data.photoData is string
+                && request.resource.data.photoData.size() <= 500000))
+        && (!('lastSeen' in request.resource.data)
+            || request.resource.data.lastSeen is int)
+        && (!('online' in request.resource.data)
+            || request.resource.data.online is bool);
+      allow delete: if false;
+    }
+
+    // PIN proof is stored as an AES-GCM encrypted verifier.
+    match /privateVaultMeta/couple {
+      allow read: if isCouple();
+      allow create: if isCouple()
+        && request.resource.data.keys().hasOnly(['salt', 'iv', 'cipher', 'createdAt'])
+        && request.resource.data.salt is string
+        && request.resource.data.salt.size() <= 100
+        && request.resource.data.iv is string
+        && request.resource.data.iv.size() <= 100
+        && request.resource.data.cipher is string
+        && request.resource.data.cipher.size() <= 1000
+        && request.resource.data.createdAt is timestamp;
+      allow update, delete: if false;
+    }
+
+    // One encrypted document per private photo or Drive link.
+    match /privateMoments/{privateMomentId} {
+      allow read: if isCouple();
+      allow create: if isCouple()
+        && request.resource.data.keys().hasOnly(['iv', 'cipher', 'uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.iv is string
+        && request.resource.data.iv.size() <= 100
+        && request.resource.data.cipher is string
+        && request.resource.data.cipher.size() <= 850000
+        && request.resource.data.createdAt is timestamp;
+      allow update: if false;
+      allow delete: if isCouple() && resource.data.uid == request.auth.uid;
+    }
+  }
+}
