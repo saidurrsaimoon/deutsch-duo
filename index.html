@@ -73,13 +73,13 @@ function openMessageMenu(id){
  const own=m.uid===user.uid,choices=[["❤️","Love"],["😂","Haha"],["😮","Wow"],["😢","Sad"],["😡","Angry"],["👍","Like"]];
  const el=document.createElement("div");el.id="chatActionPopup";el.className="wa-action-backdrop";
  el.innerHTML='<div class="wa-action-sheet"><p class="wa-menu-title">React to message</p><div class="wa-reaction-options">'+choices.map(([emoji,label])=>'<button type="button" data-react-message="'+esc(id)+'" data-reaction="'+emoji+'">'+emoji+'<small>'+label+'</small></button>').join("")+'</div>'+(own?'<div class="wa-action-buttons"><button type="button" data-edit-message="'+esc(id)+'">✎ Edit</button><button type="button" class="danger-action" data-delete-message="'+esc(id)+'">Delete</button></div>':'')+'<button type="button" data-dismiss-chat-menu style="width:100%;margin-top:10px;border:0;background:none;color:#aebac1;padding:8px">Cancel</button></div>';
- document.body.append(el);
+ document.body.append(el);el.addEventListener("click",event=>{if(event.target===el)closeChatPopup()});
 }
 function openComposeEmoji(){
  closeChatPopup();const choices=["❤️","🥰","😘","😍","😂","😭","🫶","💕","🌹","😊","😔","✨","😮","👍","🙏","🤗"];
  const el=document.createElement("div");el.id="chatActionPopup";el.className="wa-action-backdrop";
  el.innerHTML='<div class="wa-action-sheet"><p class="wa-menu-title">Choose emoji</p><div class="wa-reaction-options" style="flex-wrap:wrap;justify-content:flex-start">'+choices.map(emoji=>'<button type="button" style="flex:0 0 48px" data-compose-emoji="'+emoji+'">'+emoji+'</button>').join("")+'</div><button type="button" data-dismiss-chat-menu style="width:100%;border:0;background:none;color:#aebac1;padding:8px">Close</button></div>';
- document.body.append(el);
+ document.body.append(el);el.addEventListener("click",event=>{if(event.target===el)closeChatPopup()});
 }
 function syncChatComposer(){const send=$("#chatForm .wa-send"),cancel=$("#cancelChatEdit");if(send)send.textContent=editMessage?"✓":"➤";if(cancel)cancel.hidden=!editMessage}
 function privateGroups(){
@@ -105,9 +105,9 @@ async function savePrivate(){
  try{
   for(const file of files){const photoData=await compressImage(file,1400,360000);payloads.push({groupId,title,date,kind:"photo",photoData})}
   for(const link of links)payloads.push({groupId,title,date,kind:"link",link});
-  for(let offset=0;offset<payloads.length;offset+=400){
+  for(let offset=0;offset<payloads.length;offset+=15){
    const batch=writeBatch(db);
-   for(const payload of payloads.slice(offset,offset+400)){const encrypted=await encryptVault(payload,privateKey);batch.set(doc(collection(db,"privateMoments")),{...encrypted,uid:user.uid,createdAt:serverTimestamp()})}
+   for(const payload of payloads.slice(offset,offset+15)){const encrypted=await encryptVault(payload,privateKey);batch.set(doc(collection(db,"privateMoments")),{...encrypted,uid:user.uid,createdAt:serverTimestamp()})}
    await batch.commit();
   }
   $("#privateTitle").value="";$("#privateFiles").value="";$("#privateLinks").innerHTML='<input class="field" name="privateLink" type="url" placeholder="Paste Google Drive link">';
