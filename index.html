@@ -173,6 +173,17 @@ function syncChatComposer(){
   p.innerHTML=replyMessage?'<span class="wa-reply-copy"><b>Replying to '+esc(replyMessage.name||names[replyMessage.uid]||"Message")+'</b><span>'+esc(replyMessage.text||"Message")+'</span></span><button type="button" data-cancel-reply aria-label="Cancel reply">×</button>':"";
  }
 }
+function privateGroups(){
+ const grouped=new Map();
+ for(const item of privateItems){
+  const key=item.groupId||item.id;
+  if(!grouped.has(key))grouped.set(key,{id:key,title:item.title||"Private moment",date:item.date||"",photos:[],links:[]});
+  const group=grouped.get(key);
+  if(item.kind==="photo"&&item.photoData)group.photos.push(item.photoData);
+  if(item.kind==="link"&&item.link)group.links.push(item.link);
+ }
+ return [...grouped.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+}
 function privateGroupsHtml(){
  const groups=privateGroups();if(!groups.length)return '<div class="empty">No private moments yet.</div>';
  return groups.map(g=>'<article class="private-group"><b>'+esc(g.title)+'</b><div class="muted">'+esc(g.date)+'</div><div class="private-gallery">'+g.photos.map((src,i)=>'<div class="private-photo-card"><img src="'+esc(src)+'" alt="Private photo '+(i+1)+'"><div class="actions"><a class="secondary" href="'+esc(src)+'" download="private-moment-photo.jpg" style="display:block;text-align:center;text-decoration:none">↓ Save photo</a></div></div>').join("")+g.links.map((url,i)=>'<div class="private-link-card"><img src="'+esc(driveDirect(url))+'" alt="Private Drive photo" loading="lazy" onerror="this.style.display=\'none\'"><div class="actions"><button class="secondary" data-private-link="'+esc(driveDirect(url))+'">Open / Save link '+(i+1)+'</button></div></div>').join("")+'</div></article>').join("");
