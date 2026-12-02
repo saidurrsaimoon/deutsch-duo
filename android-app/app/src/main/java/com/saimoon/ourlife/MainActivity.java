@@ -137,7 +137,7 @@ public class MainActivity extends Activity {
     }
 
     private String startUrl(Intent intent) {
-        if (intent != null && intent.getBooleanExtra("open_chat", false)) return HOME_URL + "?page=chat";
+        if (intent != null && (intent.getBooleanExtra("open_chat", false) || "OPEN_CHAT".equals(intent.getAction()))) return HOME_URL + "?page=chat";
         Uri data = intent == null ? null : intent.getData();
         if (data != null && "saidurrsaimoon.github.io".equalsIgnoreCase(data.getHost())) {
             return data.toString();
@@ -284,7 +284,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (webView != null && intent != null && intent.getBooleanExtra("open_chat", false)) {
+        if (webView != null && intent != null && (intent.getBooleanExtra("open_chat", false) || "OPEN_CHAT".equals(intent.getAction()))) {
             webView.loadUrl(HOME_URL + "?page=chat");
         } else if (webView != null && intent != null && intent.getData() != null) {
             webView.loadUrl(startUrl(intent));
