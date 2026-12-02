@@ -257,8 +257,18 @@ const post=text=>addDoc(collection(db,"feed"),{uid:U.uid,name:me.name,text,t:Dat
 
 onAuthStateChanged(auth,async u=>{unsubs.forEach(f=>f());unsubs=[];U=u;
  if(!u){clearInterval(presT);document.body.classList.remove("chatmode");loginView();return}
- const s=await getDoc(doc(db,"users",u.uid));me=s.exists()?s.data():{name:"",prep:{}};me.prep=me.prep||{};
- if(!me.name){me.name=(prompt("তোমার নাম কী?")||u.email.split("@")[0]).trim();await setDoc(doc(db,"users",u.uid),me,{merge:true})}
+ const boot=$("#boot");if(boot)boot.textContent="Loading your space…";
+ // Profile lookup must never block sign-in forever. Continue with a safe local profile if Firestore is unavailable.
+ try{
+  const s=await Promise.race([getDoc(doc(db,"users",u.uid)),new Promise((_,reject)=>setTimeout(()=>reject(new Error("profile-timeout")),10000))]);
+  me=s.exists()?s.data():{name:"",prep:{}};
+ }catch(profileError){
+  console.warn("Our Life profile load failed; continuing after authentication:",profileError);
+  me={name:(u.displayName||u.email?.split("@")[0]||"Saimoon"),prep:{}};
+  if(boot)boot.textContent="Signed in. Some cloud data may take longer to load.";
+ }
+ me.prep=me.prep||{};
+ if(!me.name){me.name=(prompt("তোমার নাম কী?")||u.email?.split("@")[0]||"Our Life").trim();try{await setDoc(doc(db,"users",u.uid),me,{merge:true})}catch(profileSaveError){console.warn("Could not save profile name:",profileSaveError)}}
  unsubs.push(onSnapshot(collection(db,"users",u.uid,"words"),sn=>{words=sn.docs.map(d=>({id:d.id,...d.data()}));render()}));
  unsubs.push(onSnapshot(collection(db,"users",u.uid,"days"),sn=>{days={};sn.docs.forEach(d=>days[d.id]=d.data());render()}));
  unsubs.push(onSnapshot(query(collection(db,"feed"),orderBy("t","desc"),limit(30)),sn=>{feed=sn.docs.map(d=>d.data());render()}));
