@@ -38,10 +38,10 @@ service cloud.firestore {
     }
 
     function validChatReactionUpdate() {
+      // A user may add, change, clear with null, or delete only their own reaction.
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
         && request.resource.data.reactions is map
         && request.resource.data.reactions.keys().hasOnly(allowedUids())
-        && request.resource.data.reactions.keys().hasAny([request.auth.uid])
         && (
           !request.resource.data.reactions.keys().hasAny([request.auth.uid])
           || request.resource.data.reactions[request.auth.uid] == null
