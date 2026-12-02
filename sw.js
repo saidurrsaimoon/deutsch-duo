@@ -1,4 +1,4 @@
-const CACHE_NAME = "our-life-shell-v31";
+const CACHE_NAME = "our-love-shell-v32";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -51,7 +51,7 @@ self.addEventListener("fetch", event => {
         return cached;
       }
       try { return await refresh; }
-      catch { return new Response("Please connect to the internet and open Our Life again.", {
+      catch { return new Response("Please connect to the internet and open Our Love again.", {
         status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" }
       }); }
     })());
@@ -69,7 +69,7 @@ self.addEventListener("fetch", event => {
       }
       return fresh;
     } catch {
-      return new Response("You are offline. Open Our Life again when a connection is available.", {
+      return new Response("You are offline. Open Our Love again when a connection is available.", {
         status: 503,
         headers: { "Content-Type": "text/plain; charset=utf-8" }
       });
@@ -97,7 +97,7 @@ self.addEventListener("push", event => {
   try { data = event.data.json(); } catch {}
   const payload = data.data || data;
   const note = data.notification || {};
-  const title = payload.title || note.title || "Our Life";
+  const title = payload.title || note.title || "Our Love";
   const icon = /^(saimoon|nadiya)$/i.test(title) ? title.toLowerCase() + ".png" : "icon-192.png";
   event.waitUntil(self.registration.showNotification(title, {
     body: payload.body || note.body || "New message",
