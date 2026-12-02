@@ -22,19 +22,26 @@ service cloud.firestore {
     }
 
     function validSharedEntry(data) {
-      return data.keys().hasOnly(['uid', 'title', 'date', 'createdAt', 'desc'])
+      return data.keys().hasOnly(['uid', 'title', 'date', 'createdAt', 'desc', 'location', 'time', 'status'])
         && data.uid == request.auth.uid
         && data.title is string && data.title.size() <= 180
         && data.date is string && data.date.size() <= 30
         && data.createdAt is timestamp
-        && optionalText(data, 'desc', 10000);
+        && optionalText(data, 'desc', 10000)
+        && optionalText(data, 'location', 300)
+        && optionalText(data, 'time', 20)
+        && (!('status' in data) || data.status in ['planned', 'confirmed', 'done']);
     }
 
     function validSharedEntryUpdate() {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'desc'])
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'desc', 'date', 'location', 'time', 'status'])
         && request.resource.data.title is string
         && request.resource.data.title.size() <= 180
-        && optionalText(request.resource.data, 'desc', 10000);
+        && optionalText(request.resource.data, 'desc', 10000)
+        && optionalText(request.resource.data, 'date', 30)
+        && optionalText(request.resource.data, 'location', 300)
+        && optionalText(request.resource.data, 'time', 20)
+        && (!('status' in request.resource.data) || request.resource.data.status in ['planned', 'confirmed', 'done']);
     }
 
     function validChatReactionUpdate() {
@@ -80,10 +87,14 @@ service cloud.firestore {
         (
           // Only the owner may edit a memory's title or story.
           resource.data.uid == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'desc'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'desc', 'date', 'photoData', 'photoLinks'])
           && request.resource.data.title is string
           && request.resource.data.title.size() <= 180
           && optionalText(request.resource.data, 'desc', 5000)
+          && optionalText(request.resource.data, 'date', 30)
+          && optionalText(request.resource.data, 'photoData', 700000)
+          && (!('photoLinks' in request.resource.data)
+              || (request.resource.data.photoLinks is list && request.resource.data.photoLinks.size() <= 50))
         )
         ||
         (
