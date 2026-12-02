@@ -213,23 +213,15 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,updatePassword,reauthenticateWithCredential,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,setDoc,getDoc,getDocs,collection,addDoc,deleteDoc,updateDoc,onSnapshot,query,orderBy,limit,arrayUnion,deleteField,initializeFirestore,persistentLocalCache,persistentMultipleTabManager} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getMessaging,getToken,onMessage} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+import {getStorage,ref as storageRef,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 // ==== 1) Firebase config এখানে বসাও ====
 const firebaseConfig={apiKey:"AIzaSyBwsCFD4YzcoCD_vbEHm5jfxStzcdamLHU",authDomain:"deutsch-duo-8f489.firebaseapp.com",projectId:"deutsch-duo-8f489",storageBucket:"deutsch-duo-8f489.firebasestorage.app",messagingSenderId:"660528509397",appId:"1:660528509397:web:491213214b8f86d2818d5c"};
-const app=initializeApp(firebaseConfig),auth=getAuth(app);let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
+const app=initializeApp(firebaseConfig),auth=getAuth(app),profileStorage=getStorage(app);let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
 
 // ==== প্ল্যান ====
-const START=new Date(2026,10,1);
-const WK=[
-["Kapitel 1, 2, 3","W-Fragen, Aussagesatz, Verbkonjugation, Pluralbildung, ein/eine, kein/keine",["Personalpronomen","Sein/Haben/Heißen","Artikel","Nominativ","Satzbau","Fragen","Negation"]],
-["Kapitel 4","Positionen im Satz, Akkusativ, mögen & möchten",["Akkusativ","Konjunktionen"]],
-["Kapitel 5","Modalverben, Possessivartikel, Zeitangaben",["Modalverben","Possessivartikel","Zeitangaben"]],
-["Kapitel 6","Datum, Trennbare Verben, mich/dich, für+Akk, Präteritum haben/sein, Imperativ",["Trennbare Verben","Imperativ"]],
-["Kapitel 7 & 8 (ভারী)","mit+Dativ, Dativ-Pronomen, Modalverben, Dativ",["Dativ","Dativ-Pronomen","Präpositionen"]],
-["Kapitel 9","Orts-Präpositionen, Dativ vs Akkusativ, Wechselpräpositionen",["Wechselpräpositionen","Präpositionen"]],
-["Kapitel 10","Perfekt, Partizip II, Vergangenheit",["Perfekt","Zeitangaben"]],
-["Kapitel 11 & 12 (ভারী)","Dativ-Pronomen, welcher, dieser, man, Wer/Wen/Wem/Was, zuerst/dann/später",["Dativ-Pronomen","welcher/dieser","man","Wer/Wen/Wem/Was"]],
-["Revision","সব grammar আবার + প্রতিদিন ১টা Goethe A1 sample test",["সব ২০ topic আবার"]]];
+const START=new Date(2026,11,2);
+const WK=Array.from({length:12},(_,i)=>["Kapitel "+(i+1),"Netzwerk neu A1 · Kapitel "+(i+1),["Kapitel "+(i+1)]]);
 const PREP=["বই ও PDF গুছাও","শব্দের list বানাও","Anki / flashcard ঠিক করো","KKS Basic playlist শুরু করো"];
 const MAIN={0:"KKS ক্লাস (১ম ভিডিও) + নোট",1:"KKS ক্লাস (পরের ভিডিও) + PDF topic",2:"বইয়ের Kapitel পড়া ও শোনা",3:"বইয়ের Übungen, খাতায় লেখা",4:"সপ্তাহের grammar ও শব্দ revision + ৩০ মিনিটের test",5:"১৫–২০টা বাক্য বানানো, জোরে বলা, শোনা",6:"হালকা কিন্তু পুরো সময়: শোনা, পড়া, ভুলের তালিকা"};
 const DN=["রবি","সোম","মঙ্গল","বুধ","বৃহস্পতি","শুক্র","শনি"];
@@ -246,8 +238,8 @@ function tasksFor(d){const w=weekOf(d),wd=d.getDay();
  :[["a","আগের ২০ শব্দ + ৩ দিন আগের revise (২০ মি)"],["b",main+" (১ ঘণ্টা)"],["c","লিখে অনুশীলন (৩০ মি)"],["d","জোরে পড়া, শোনা, বলা (২০ মি)"],["e","৫টা বাক্য লেখা, ঘুমের আগে শব্দ (১০ মি)"]]}
 
 // ছবি: repo-তে me.jpg ও nadiya.jpg আপলোড দিলেই দেখাবে (একই নামে আবার আপলোড = ছবি বদল)
-const PEOPLE={"R0xCX48rkDa9VyyK7tDkyyH5qIk1":"saimoon.png","lGnuAexcJzaJLMsIjYKeR4bzyXJ3":"nadiya.png"};
-const av=(uid,name,sz=36)=>`<span class="av" style="width:${sz}px;height:${sz}px;font-size:${sz*.42}px">${esc((name||"?")[0].toUpperCase())}${PEOPLE[uid]?`<img src="${PEOPLE[uid]}" alt="" onerror="this.remove()">`:""}</span>`;
+const PEOPLE={"R0xCX48rkDa9VyyK7tDkyyH5qIk1":true,"lGnuAexcJzaJLMsIjYKeR4bzyXJ3":true};
+const av=(uid,name,sz=36)=>{const photo=(usersMap?.[uid]?.photoURL)||(uid===U?.uid?me.photoURL:"");return `<span class="av" style="width:${sz}px;height:${sz}px;font-size:${sz*.42}px">${esc((name||"?")[0].toUpperCase())}${photo?`<img src="${esc(photo)}" alt="" onerror="this.remove()">`:""}</span>`};
 // ==== state ====
 let U=null,me={name:"",prep:{}},words=[],days={},tab="hub",feed=[],others=null,quiz=null,unsubs=[],flt="All",showMean={},chat=[],draft="",deferred=null,lastSeen=+(localStorage.getItem("cs")||0);
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -305,12 +297,12 @@ function render(force){if(!U)return;if(tab==="chat"&&shownTab==="chat"&&!force)r
  $("#app").classList.toggle("swap",tab!==shownTab);document.body.classList.toggle("chatmode",tab==="chat");shownTab=tab;if(tab==="chat"){const i=$("#cm");if(i)i.value=draft;const l=$("#cl");if(l)l.scrollTop=l.scrollHeight;updHead();markSeen()}
  emojify(document.body);decorate();syncCat();updBadge();
 }
-function home(){const now=new Date(),w=weekOf(now),dd=dayD(),tk=tasksFor(now),done=tk.filter(([i])=>dd.tasks?.[i]).length,wc=dd.wc||0,W=WK[Math.min(Math.max(w,1),9)-1];
+function home(){const now=new Date(),w=weekOf(now),dd=dayD(),tk=tasksFor(now),done=tk.filter(([i])=>dd.tasks?.[i]).length,wc=dd.wc||0,ci=Math.min(11,Math.max(0,Math.floor((dayStart(TD())-START)/864e5*12/29))),W=WK[ci];
  const total=tk.length+1,pct=Math.round((done+(wc>=20?1:wc/20))/total*100);
  return `<div class="sp"><div class="r1">${av(U.uid,me.name,40)}<h1>${w<1?"প্রস্তুতি":"সপ্তাহ "+w}</h1></div><button class="x" data-act="out">Logout</button></div>
  <div class="mut">${DN[now.getDay()]}, ${ds(now)} · ${esc(me.name)} · 🔥 ${streak(days)} দিন</div>
  <div class="c"><div class="sp"><h2>আজকের অগ্রগতি</h2><b>${pct}%</b></div><div class="bar"><i style="width:${pct}%"></i></div>
- ${w>=1?`<div class="mut"><b>${W[0]}</b><br>${W[1]}</div>`:""}</div>
+ ${dayStart(TD())>=START&&dayStart(TD())<=new Date(2026,11,30)?`<div class="mut"><b>আজকের অধ্যায়: ${W[0]}</b><br>${W[1]}</div>`:""}</div>
  ${deferred?'<button class="b s" data-act="install">📲 ফোনে ইনস্টল করো</button>':""}
  <div class="c"><h2>আজকের টাস্ক</h2>${tk.map(([i,t])=>`<label class="t ${dd.tasks?.[i]?"d":""}"><input type="checkbox" data-task="${i}" ${dd.tasks?.[i]?"checked":""}><span>${t}</span></label>`).join("")}
  <div class="t"><span>✍️ ২০টা নতুন শব্দ: <b>${wc}/20</b> (সকাল ${words.filter(x=>x.date===TD()&&x.slot==="সকাল").length}/১০, রাত ${words.filter(x=>x.date===TD()&&x.slot==="রাত").length}/১০)</span></div></div>
@@ -345,10 +337,7 @@ function quizV(){if(!quiz)return `<h1>কুইজ</h1><div class="c"><h2>অর
  if(q.mode==="art")return `<div class="mut">${q.i+1}/${q.list.length}</div><div class="big">${esc(x.de)}</div><div class="r">${["der","die","das"].map(a=>`<button class="b ${q.pick?(a===x.art?"":"s"):""}" style="${q.pick&&a===x.art?"background:var(--ok)":""}${q.pick===a&&a!==x.art?";background:var(--red)":""}" data-pick="${a}">${a}</button>`).join("")}</div>${q.pick?'<button class="b s" data-q="next">পরেরটা</button>':""}`;
  return `<div class="mut">${q.i+1}/${q.list.length}</div><div class="big">${x.cat==="Noun"?"":""}${esc(x.de)}</div>${q.show?`<div class="big" style="font-size:22px">${x.cat==="Noun"?x.art+" · ":""}${esc(x.bn)}</div><div class="r"><button class="b" style="background:var(--ok)" data-ans="1">জানতাম ✓</button><button class="b" style="background:var(--red)" data-ans="0">ভুল ✗</button></div>`:'<button class="b s" data-q="show">অর্থ দেখাও</button>'}`}
 
-function planV(){const cw=weekOf(new Date());
- return `<h1>৯ সপ্তাহের প্ল্যান</h1><div class="c ${cw<1?"hl":""}"><h2>প্রস্তুতি (২৯–৩১ অক্টোবর)</h2>${PREP.map((p,i)=>`<label class="t"><input type="checkbox" data-prep="${i}" ${me.prep[i]?"checked":""}><span>${p}</span></label>`).join("")}</div>
- ${WK.map((w,i)=>{const s=addD(START,i*7),e=i===8?new Date(2026,11,31):addD(s,6);return `<div class="c ${cw===i+1?"hl":""}"><h2>সপ্তাহ ${i+1}</h2><div class="mut">${ds(s)} → ${ds(e)}</div><b>${w[0]}</b><div class="mut">${w[1]}</div><div style="margin-top:6px">${w[2].map(g=>`<span class="tag">${esc(g)}</span>`).join("")}</div></div>`}).join("")}
- <div class="c mut">প্রতিদিন ৩ ঘণ্টা + ২০ শব্দ। ব্যস্ত দিনে কমপক্ষে ২ ঘণ্টা। শব্দ বেশি ভুলে গেলে ১৫-তে নামাও।</div>`}
+function planV(){const today=dayStart(TD()),end=new Date(2026,11,30);return `<h1 class="glow">My German Routine</h1><div class="c hl"><h2>Netzwerk neu A1</h2><div class="mut">২ ডিসেম্বর – ৩০ ডিসেম্বর ২০২৬ · মোট ১২টি Kapitel</div><div class="bar"><i style="width:${Math.max(0,Math.min(100,(today-START)/(end-START)*100))}%"></i></div><div class="mut">প্রতিটি Kapitel বইয়ের একই ক্রমে শেষ করবে।</div></div>${WK.map((w,i)=>{const a=new Date(START.getTime()+Math.floor(i*29/12)*864e5),b=new Date(START.getTime()+(Math.floor((i+1)*29/12)-1)*864e5);return `<div class="c ${today>=a&&today<=b?"hl":""}"><div class="sp"><h2>Order ${i+1}</h2><span class="tag">Kapitel ${i+1}</span></div><div class="mut">${ds(a)} – ${ds(b)}</div><b>Netzwerk neu A1 · Kapitel ${i+1}</b><div class="mut">বইয়ের এই Kapitel-এর Lesen, Hören, Schreiben ও Übungen শেষ করো।</div></div>`}).join("")}<div class="c mut">লক্ষ্য: ৩০ ডিসেম্বরের মধ্যে Kapitel 1–12 শেষ করা।</div>`}
 
 const wkStat=dm=>{const w=weekOf(new Date()),now=new Date();let wk=0,tot=0,ww=0;for(let i=0;i<7;i++){const d=addD(now,-i);if(weekOf(d)!==w)continue;const t=tasksFor(d)||[];tot+=t.length;ww+=dm[ds(d)]?.wc||0;wk+=t.filter(([k])=>dm[ds(d)]?.tasks?.[k]).length}return{wk,tot,ww}};
 function usV(){const pu=PUID(),po=usersMap[pu]||{},nm=pname(),dm=pdays,td=dm[TD()]||{},tk=tasksFor(new Date())||[],pw=pwords.filter(x=>x.date===TD()),sx2=wkStat(dm),on=isOn(po),pf=feed.filter(f=>f.uid===pu);
@@ -574,7 +563,7 @@ function hubV(){const wc=(days[TD()]||{}).wc||0,t0=dayStart(TD()),st=L.dates.fil
  <button class="hub" data-tab="home"><span class="emo">🇩🇪</span><span class="tt">German Learning</span><span class="mut">Today: ${wc}/20 words · ${badge()}</span></button>
  <button class="hub love" data-tab="dates"><span class="emo">❤️</span><span class="tt">Our Relationship</span><span class="mut">${st?diff(t0,dayStart(st.date))+" days together":"Add your start date"}${up?" · "+esc(up.e.title)+(up.n===0?" today 🎉":" in "+up.n+" days"):""}</span></button>
  ${cdw()}<div class="c"><h2>Recent activity</h2>${feed.slice(0,5).map(f=>`<div class="w r1">${av(f.uid,f.name,28)}<div><b>${esc(f.name)}</b> ${esc(f.text)}</div></div>`).join("")||'<div class="mut">Nothing yet.</div>'}</div>`}
-function setV(){const ns=window.OurLifeAndroid?(localStorage.getItem("nativePushStatus")||"not enabled"):(("Notification" in window)?Notification.permission:"not supported");return `<h1 class="glow">Settings</h1><div class="c"><h2>Theme</h2><div class="r"><button class="b ${theme==="dark"?"":"s"}" data-th="dark">🌙 Dark</button><button class="b ${theme==="light"?"":"s"}" data-th="light">☀️ Light</button><button class="b ${theme==="auto"?"":"s"}" data-th="auto">Auto</button></div></div><div class="c"><h2>Display name</h2><input id="sn" value="${esc(me.name)}"><button class="b" data-act="savename">Save</button><div class="mut">Profile photos: saimoon.png and nadiya.png in the repo root.</div></div><div class="c"><h2>Notifications</h2><div class="mut">Status: ${ns}</div><div class="mut">এই ফোনের browser notification permission ও FCM token এখানে চালু হবে। Nadiya-র ফোনেও একবার Enable করতে হবে।</div><button class="b s" data-act="notif">🔔 Enable / Fix notifications</button></div><div class="c"><h2>Backup</h2><div class="mut">Save a copy of your words, progress and shared memories.</div><button class="b" data-act="bk">⬇️ Download backup</button><button class="b s" data-act="rs">⬆️ Restore from backup</button><input id="bkf" type="file" accept=".json,application/json" hidden></div>${devCard()}<div class="c"><h2>Password</h2><input id="pwc" type="password" autocomplete="current-password"><input id="pwn" type="password" autocomplete="new-password"><button class="b" data-act="pwchg">Change password</button><button class="b s" data-act="pwmail">✉️ Email me a reset link</button></div>${deferred?'<button class="b s" data-act="install">📲 Install on phone</button>':""}<button class="b s" data-act="out">Logout</button>`}
+function setV(){const ns=window.OurLifeAndroid?(localStorage.getItem("nativePushStatus")||"not enabled"):(("Notification" in window)?Notification.permission:"not supported");return `<h1 class="glow">Settings</h1><div class="c"><h2>Theme</h2><div class="r"><button class="b ${theme==="dark"?"":"s"}" data-th="dark">🌙 Dark</button><button class="b ${theme==="light"?"":"s"}" data-th="light">☀️ Light</button><button class="b ${theme==="auto"?"":"s"}" data-th="auto">Auto</button></div></div><div class="c"><h2>Display name</h2><input id="sn" value="${esc(me.name)}"><button class="b" data-act="savename">Save</button><div class="mut">প্রোফাইল ছবি এই ফোন থেকে আপলোড করলে Firebase-এ সেভ হবে এবং দুজনের অ্যাকাউন্টে দেখা যাবে।</div><input id="profilePhoto" type="file" accept="image/*" hidden><button class="b s" data-act="profileupload">📷 Upload profile photo</button>${me.photoURL?`<button class="b s" data-act="profileclear">Remove profile photo</button>`:""}</div><div class="c"><h2>Notifications</h2><div class="mut">Status: ${ns}</div><div class="mut">এই ফোনের browser notification permission ও FCM token এখানে চালু হবে। Nadiya-র ফোনেও একবার Enable করতে হবে।</div><button class="b s" data-act="notif">🔔 Enable / Fix notifications</button></div><div class="c"><h2>Backup</h2><div class="mut">Save a copy of your words, progress and shared memories.</div><button class="b" data-act="bk">⬇️ Download backup</button><button class="b s" data-act="rs">⬆️ Restore from backup</button><input id="bkf" type="file" accept=".json,application/json" hidden></div>${devCard()}<div class="c"><h2>Password</h2><input id="pwc" type="password" autocomplete="current-password"><input id="pwn" type="password" autocomplete="new-password"><button class="b" data-act="pwchg">Change password</button><button class="b s" data-act="pwmail">✉️ Email me a reset link</button></div>${deferred?'<button class="b s" data-act="install">📲 Install on phone</button>':""}<button class="b s" data-act="out">Logout</button>`}
 function datesV(){const cur=L.dates.find(x=>x.id===ed)||{},t0=dayStart(TD()),st=L.dates.filter(x=>x.cat==="Relationship start").sort((a,b)=>a.date<b.date?-1:1)[0];
  const items=L.dates.map(e=>({e,n:diff(nextOcc(e),t0)})).sort((a,b)=>(a.n<0)-(b.n<0)||(a.n<0?b.n-a.n:a.n-b.n));
  return `<h1 class="glow">Our dates</h1><div class="c" style="text-align:center">${st?`<div class="beat">❤️</div><div class="big" style="margin:4px">${diff(t0,dayStart(st.date))}</div><div class="mut">days together · since ${st.date}</div>`:'<div class="mut">Add a "Relationship start" date to see your days together.</div>'}</div>
@@ -592,6 +581,7 @@ function meetV(){const cur=L.meets.find(x=>x.id===ed)||{},t0=dayStart(TD()),up=L
  return `<h1 class="glow">Our meets</h1><div class="c"><h2>${cur.id?"Edit":"Plan"} a meet</h2><input id="ud" type="date" value="${esc(cur.date)}"><div class="r"><input id="us" type="time" value="${esc(cur.start)}"><input id="ue" type="time" value="${esc(cur.end)}"></div><input id="up" placeholder="Where?" value="${esc(cur.place)}"><input id="un" placeholder="Note / memories (optional)" value="${esc(cur.note)}"><button class="b" data-act="savemeet">Save</button>${canc(cur)}</div><h2>Upcoming</h2>${up.map(m=>card(m,1)).join("")||'<div class="c mut">Nothing planned.</div>'}<h2>Completed</h2>${dn.map(m=>card(m,0)).join("")||'<div class="c mut">None yet.</div>'}`}
 // ==== events ====
 document.addEventListener("change",async e=>{const t=e.target;
+ if(t.id==="profilePhoto"&&t.files?.[0]){const file=t.files[0];if(!file.type.startsWith("image/")||file.size>5*1024*1024){alert("৫ MB-এর কম ছবি দাও।");t.value="";return}try{const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg",path="profilePhotos/"+U.uid+"."+ext,ref=storageRef(profileStorage,path);await uploadBytes(ref,file,{contentType:file.type});const url=await getDownloadURL(ref);await setDoc(doc(db,"users",U.uid),{photoURL:url},{merge:true});me.photoURL=url;usersMap[U.uid]={...(usersMap[U.uid]||{}),photoURL:url};render(true);alert("Profile photo updated.")}catch(err){console.error(err);alert("ছবি আপলোড হয়নি। Firebase Storage চালু আছে কি না এবং Storage Rules পরীক্ষা করতে হবে।")}finally{t.value=""}}
  if(t.dataset.task){const i=t.dataset.task,d=dayD();await save(TD(),{tasks:{...d.tasks,[i]:t.checked}});
   if(t.checked){const x=tasksFor(new Date()).find(a=>a[0]===i);post("শেষ করেছে: "+x[1].replace(/\s*\(.*\)$/,""))}}
  if(t.dataset.prep){me.prep[t.dataset.prep]=t.checked;await setDoc(doc(db,"users",U.uid),{prep:me.prep},{merge:true});render()}
@@ -603,6 +593,8 @@ document.addEventListener("click",async e=>{const t=e.target.closest("button,[da
  if(D.act==="norep"){replyTo=null;const rb=$("#rb");if(rb)rb.innerHTML=""}
  if(D.act==="theme"){theme=document.documentElement.dataset.th==="light"?"dark":"light";localStorage.setItem("th",theme);applyTheme();render(true)}
  if(D.th){theme=D.th;localStorage.setItem("th",theme);applyTheme();render(true)}
+ if(D.act==="profileupload")$("#profilePhoto")?.click();
+ if(D.act==="profileclear"){if(confirm("Remove your profile photo?")){await updateDoc(doc(db,"users",U.uid),{photoURL:""});me.photoURL="";usersMap[U.uid]={...(usersMap[U.uid]||{}),photoURL:""};render(true)}}
  if(D.act==="notif"){const r=await enablePush();if(window.OurLifeAndroid)localStorage.setItem("nativePushStatus",r);else if("Notification" in window&&Notification.permission==="granted"){const ok=await showNotification("Our Life 💕","Notification is working on this device!");if(!ok)console.warn("Local notification test failed")}render(true);alert(r)}
  if(D.goto){const el=document.querySelector(`.msg[data-id="${D.goto}"]`);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300)}}
  if(D.act==="bk")backup();
