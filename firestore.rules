@@ -108,7 +108,7 @@ service cloud.firestore {
 
       allow create: if isCouple()
         && request.resource.data.keys().hasOnly([
-          'uid', 'name', 'text', 'createdAt', 't', 'deliveredTo', 'seenBy'
+          'uid', 'name', 'text', 'createdAt', 't', 'deliveredTo', 'seenBy', 'replyToId', 'replyToText', 'replyToName', 'kind'
         ])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.name is string
@@ -120,7 +120,11 @@ service cloud.firestore {
         && validMemberList(request.resource.data.deliveredTo)
         && request.resource.data.deliveredTo.hasAll([request.auth.uid])
         && validMemberList(request.resource.data.seenBy)
-        && request.resource.data.seenBy.hasAll([request.auth.uid]);
+        && request.resource.data.seenBy.hasAll([request.auth.uid])
+        && (!("replyToId" in request.resource.data) || (request.resource.data.replyToId is string && request.resource.data.replyToId.size() <= 128))
+        && (!("replyToText" in request.resource.data) || (request.resource.data.replyToText is string && request.resource.data.replyToText.size() <= 180))
+        && (!("replyToName" in request.resource.data) || (request.resource.data.replyToName is string && request.resource.data.replyToName.size() <= 40))
+        && (!("kind" in request.resource.data) || request.resource.data.kind in ["hug", "kiss"]);
 
       allow update: if isCouple() && (
         (
@@ -151,10 +155,25 @@ service cloud.firestore {
           )
         )
         ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["pinnedBy", "pinnedAt"])
+          && request.resource.data.pinnedBy is list
+          && request.resource.data.pinnedBy.size() <= 2
+          && request.resource.data.pinnedBy.hasOnly(allowedUids())
+          && request.resource.data.pinnedAt is timestamp)
+        ||
         validChatReactionUpdate()
       );
 
       allow delete: if isCouple() && resource.data.uid == request.auth.uid;
+    }
+
+    match /typing/{userId} {
+      allow read: if isCouple();
+      allow create, update: if isCouple() && userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(["typing", "updatedAt"])
+        && request.resource.data.typing is bool
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if isCouple() && userId == request.auth.uid;
     }
 
     match /users/{userId} {
