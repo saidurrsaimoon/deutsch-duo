@@ -23,3 +23,13 @@ Profile photos are selected inside Settings; compressed images are saved in each
 Only the two specified Firebase UIDs should be allowed. Daily logs are readable by the pair; each person writes their own. Vocabulary and German progress are private to each account. The six-digit PIN is an in-app lock, not encryption of Firestore data; keep Firestore Rules restricted to the two accounts. Google Drive images set to “Anyone with the link” can be viewed by anyone who has that link. Never upload Firebase service-account private keys or passwords to GitHub.
 
 The files are a static starter and should be tested on the live Firebase project after publishing the rules. If a permission error remains, check that the rules were published in the correct Firebase project and both accounts' UIDs match exactly.
+
+
+## Android app (offline + notifications)
+- Android APK path: `android-app/`. It opens the same GitHub Pages interface so the Android app and website keep the same screens and chat layout.
+- Open the app once while connected to the internet. The Android WebView and service worker cache the app shell; Firestore persistent local cache keeps previously loaded records on the device and queues supported writes while offline. New/updated Firebase content syncs when connectivity returns.
+- Chat push notifications use the existing Cloudflare Worker at `our-life-push-api.saidur-r-saimoon.workers.dev`. Enable notifications from the Chat options and allow Android's notification permission. The app registers its FCM token to the signed-in user's `users/{uid}.fcms` field.
+- After updating the repository, open **Actions → Build Our Life Android APK**. Download the `Our-Life-Android-APK` artifact from a successful run.
+- Important: publish the updated `firestore.rules` file in Firebase Console. The new rules allow each account to save up to 20 of its own FCM device tokens. Without publishing this rules change, notification token registration will be rejected.
+
+Offline sign-in still requires that the account has signed in on that installation before. Offline data is limited to records previously cached on that device; a first install cannot download the site or account data without internet.
