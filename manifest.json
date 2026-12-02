@@ -1,14 +1,14 @@
 {
-  "name": "Our Love",
-  "short_name": "Our Love",
+  "name": "Our Life",
+  "short_name": "Our Life",
   "id": "/deutsch-duo/",
-  "description": "A private space for Saimoon and Nadiya to keep their love story and memories.",
+  "description": "A private space for Saimoon and Nadiya.",
   "start_url": "/deutsch-duo/",
   "scope": "/deutsch-duo/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1020",
-  "theme_color": "#0b1020",
+  "background_color": "#10131f",
+  "theme_color": "#10131f",
   "icons": [
     {
       "src": "/deutsch-duo/icon-192.png",
