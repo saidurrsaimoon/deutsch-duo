@@ -20,6 +20,6 @@ Profile photos are selected inside Settings; compressed images are saved in each
 - Love → Memories contains a subtle unlabeled entry to a PIN-locked private memories area. Each account sets its own six-digit PIN; PIN hashes are stored in that account profile subcollection.
 
 ## Security note
-Only the two specified Firebase UIDs are allowed. Daily logs are readable by the pair; each person writes their own. Vocabulary and German progress are private to each account. Never upload Firebase service-account private keys or passwords to GitHub.
+Only the two specified Firebase UIDs should be allowed. Daily logs are readable by the pair; each person writes their own. Vocabulary and German progress are private to each account. The six-digit PIN is an in-app lock, not encryption of Firestore data; keep Firestore Rules restricted to the two accounts. Google Drive images set to “Anyone with the link” can be viewed by anyone who has that link. Never upload Firebase service-account private keys or passwords to GitHub.
 
 The files are a static starter and should be tested on the live Firebase project after publishing the rules. If a permission error remains, check that the rules were published in the correct Firebase project and both accounts' UIDs match exactly.
