@@ -35,7 +35,7 @@ class OurLifeMessagingService : FirebaseMessagingService() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(channelId, "Our Little Life messages", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Private messages from your person"
+                description = "Private chat messages from Saimoon and Nadiya"
                 enableVibration(true)
                 lightColor = Color.rgb(255, 130, 179)
             }
@@ -55,6 +55,7 @@ class OurLifeMessagingService : FirebaseMessagingService() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(pending)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
