@@ -213,11 +213,11 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,updatePassword,reauthenticateWithCredential,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,setDoc,getDoc,getDocs,collection,addDoc,deleteDoc,updateDoc,onSnapshot,query,orderBy,limit,arrayUnion,deleteField,initializeFirestore,persistentLocalCache,persistentMultipleTabManager} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getMessaging,getToken,onMessage} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
-import {getStorage,ref as storageRef,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
 
 // ==== 1) Firebase config এখানে বসাও ====
 const firebaseConfig={apiKey:"AIzaSyBwsCFD4YzcoCD_vbEHm5jfxStzcdamLHU",authDomain:"deutsch-duo-8f489.firebaseapp.com",projectId:"deutsch-duo-8f489",storageBucket:"deutsch-duo-8f489.firebasestorage.app",messagingSenderId:"660528509397",appId:"1:660528509397:web:491213214b8f86d2818d5c"};
-const app=initializeApp(firebaseConfig),auth=getAuth(app),profileStorage=getStorage(app);let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
+const app=initializeApp(firebaseConfig),auth=getAuth(app);let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
 
 // ==== প্ল্যান ====
 const START=new Date(2026,11,2);
@@ -588,7 +588,7 @@ function meetV(){const cur=L.meets.find(x=>x.id===ed)||{},t0=dayStart(TD()),up=L
  return `<h1 class="glow">Our meets</h1><div class="c"><h2>${cur.id?"Edit":"Plan"} a meet</h2><input id="ud" type="date" value="${esc(cur.date)}"><div class="r"><input id="us" type="time" value="${esc(cur.start)}"><input id="ue" type="time" value="${esc(cur.end)}"></div><input id="up" placeholder="Where?" value="${esc(cur.place)}"><input id="un" placeholder="Note / memories (optional)" value="${esc(cur.note)}"><button class="b" data-act="savemeet">Save</button>${canc(cur)}</div><h2>Upcoming</h2>${up.map(m=>card(m,1)).join("")||'<div class="c mut">Nothing planned.</div>'}<h2>Completed</h2>${dn.map(m=>card(m,0)).join("")||'<div class="c mut">None yet.</div>'}`}
 // ==== events ====
 document.addEventListener("change",async e=>{const t=e.target;
- if(t.id==="profilePhoto"&&t.files?.[0]){const file=t.files[0];if(!file.type.startsWith("image/")||file.size>5*1024*1024){alert("৫ MB-এর কম ছবি দাও।");t.value="";return}try{const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg",path="profilePhotos/"+U.uid+"."+ext,ref=storageRef(profileStorage,path);await uploadBytes(ref,file,{contentType:file.type});const url=await getDownloadURL(ref);await setDoc(doc(db,"users",U.uid),{photoURL:url},{merge:true});me.photoURL=url;usersMap[U.uid]={...(usersMap[U.uid]||{}),photoURL:url};render(true);alert("Profile photo updated.")}catch(err){console.error(err);alert("ছবি আপলোড হয়নি। Firebase Storage চালু আছে কি না এবং Storage Rules পরীক্ষা করতে হবে।")}finally{t.value=""}}
+ if(t.id==="profilePhoto"&&t.files?.[0]){const file=t.files[0];if(!file.type.startsWith("image/")||file.size>8*1024*1024){alert("৮ MB-এর কম ছবি দাও।");t.value="";return}try{const bmp=await createImageBitmap(file),scale=Math.min(1,480/Math.max(bmp.width,bmp.height)),cv=document.createElement("canvas");cv.width=Math.round(bmp.width*scale);cv.height=Math.round(bmp.height*scale);cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);bmp.close();const photoURL=cv.toDataURL("image/jpeg",0.76);if(photoURL.length>850000)throw new Error("image-too-large");await setDoc(doc(db,"users",U.uid),{photoURL},{merge:true});me.photoURL=photoURL;usersMap[U.uid]={...(usersMap[U.uid]||{}),photoURL};render(true);alert("Profile photo updated.")}catch(err){console.error(err);alert("ছবি সেভ হয়নি। ছোট JPG ছবি দিয়ে আবার চেষ্টা করো।")}finally{t.value=""}}
  if(t.dataset.task){const i=t.dataset.task,d=dayD();await save(TD(),{tasks:{...d.tasks,[i]:t.checked}});
   if(t.checked){const x=tasksFor(new Date()).find(a=>a[0]===i);post("শেষ করেছে: "+x[1].replace(/\s*\(.*\)$/,""))}}
  if(t.dataset.prep){me.prep[t.dataset.prep]=t.checked;await setDoc(doc(db,"users",U.uid),{prep:me.prep},{merge:true});render()}
