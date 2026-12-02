@@ -4,8 +4,6 @@
 - `index.html`
 Profile photos are selected inside Settings; compressed images are saved in each user Firestore profile.
 
-Images are loaded as local repository files; Firebase Storage is not used.
-
 ## Firebase setup
 1. Firebase Authentication: keep Email/Password enabled. Use the two existing accounts; this app has sign-in only, not account creation.
 2. Firestore Database: open Rules, paste the complete `firestore.rules` file, then Publish.
