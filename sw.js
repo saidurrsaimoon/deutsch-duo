@@ -1,4 +1,4 @@
-const CACHE_NAME = "our-life-shell-v50";
+const CACHE_NAME = "our-life-shell-v51";
 const APP_SHELL = [
   "./",
   "./index.html",
