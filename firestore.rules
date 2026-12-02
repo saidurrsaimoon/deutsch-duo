@@ -76,12 +76,25 @@ service cloud.firestore {
         && (!('savedBy' in request.resource.data)
             || validMemberList(request.resource.data.savedBy));
 
-      allow update: if isCouple()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'savedBy'])
-        && (!('likes' in request.resource.data)
-            || validMemberList(request.resource.data.likes))
-        && (!('savedBy' in request.resource.data)
-            || validMemberList(request.resource.data.savedBy));
+      allow update: if isCouple() && (
+        (
+          // Only the owner may edit a memory's title or story.
+          resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'desc'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 180
+          && optionalText(request.resource.data, 'desc', 5000)
+        )
+        ||
+        (
+          // Either member may like or save a memory.
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'savedBy'])
+          && (!('likes' in request.resource.data)
+              || validMemberList(request.resource.data.likes))
+          && (!('savedBy' in request.resource.data)
+              || validMemberList(request.resource.data.savedBy))
+        )
+      );
 
       allow delete: if isCouple() && resource.data.uid == request.auth.uid;
     }
