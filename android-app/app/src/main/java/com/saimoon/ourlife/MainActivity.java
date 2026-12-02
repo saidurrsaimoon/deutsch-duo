@@ -2,6 +2,8 @@ package com.saimoon.ourlife;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -154,6 +156,18 @@ public class MainActivity extends Activity {
             FirebaseApp.initializeApp(this, options);
         }
         FirebaseMessaging.getInstance().setAutoInitEnabled(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                "our_little_life_messages",
+                "Our Life messages",
+                NotificationManager.IMPORTANCE_HIGH
+            );
+            channel.setDescription("Private chat messages from Saimoon and Nadiya");
+            channel.enableVibration(true);
+            channel.setLightColor(Color.rgb(255, 130, 179));
+            NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (manager != null) manager.createNotificationChannel(channel);
+        }
     }
 
     private boolean isOnline() {
