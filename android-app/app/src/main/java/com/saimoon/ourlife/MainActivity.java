@@ -2,9 +2,11 @@ package com.saimoon.ourlife;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -15,6 +17,11 @@ import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.media.MediaScannerConnection;
+import android.util.Base64;
+import android.widget.Toast;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ServiceWorkerController;
@@ -34,9 +41,14 @@ import com.google.firebase.messaging.FirebaseMessaging;
 
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 4102;
     private static final int NOTIFICATION_REQUEST = 7001;
+    private static final int STORAGE_PERMISSION_REQUEST = 7002;
     private static final String PROJECT = "deutsch-duo-8f489";
     private static final String HOME_URL = "https://saidurrsaimoon.github.io/deutsch-duo/";
 
@@ -46,6 +58,9 @@ public class MainActivity extends Activity {
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
     private boolean lastOnline;
+    private String pendingPhotoBase64;
+    private String pendingPhotoName;
+    private String pendingPhotoMime;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -248,6 +263,110 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        @JavascriptInterface
+        public void savePhotoDataUrl(String dataUrl, String fileName) {
+            if (dataUrl == null || !dataUrl.startsWith("data:image/") || !dataUrl.contains(",")) {
+                showSaveToast("This photo format cannot be saved.");
+                return;
+            }
+            String header = dataUrl.substring(0, dataUrl.indexOf(','));
+            String mime = header.substring(5, header.indexOf(';') > 5 ? header.indexOf(';') : header.length());
+            String encoded = dataUrl.substring(dataUrl.indexOf(',') + 1);
+            String safeName = safePhotoName(fileName);
+            runOnUiThread(() -> saveImageData(encoded, safeName, mime));
+        }
+
+        @JavascriptInterface
+        public void savePhotoUrl(String url, String fileName) {
+            runOnUiThread(() -> downloadImageUrl(url, safePhotoName(fileName)));
+        }
+    }
+
+    private String safePhotoName(String name) {
+        String value = name == null ? "our-life-photo.jpg" : name.replaceAll("[^A-Za-z0-9._-]", "-");
+        if (value.isEmpty()) value = "our-life-photo.jpg";
+        if (!value.contains(".")) value += ".jpg";
+        return value;
+    }
+
+    private void saveImageData(String encoded, String fileName, String mimeType) {
+        if (Build.VERSION.SDK_INT < 29 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingPhotoBase64 = encoded;
+            pendingPhotoName = fileName;
+            pendingPhotoMime = mimeType;
+            ActivityCompat.requestPermissions(
+                this,
+                new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE},
+                STORAGE_PERMISSION_REQUEST
+            );
+            return;
+        }
+        try {
+            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Our Life");
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) throw new IllegalStateException("Could not create a gallery photo.");
+                try (OutputStream output = getContentResolver().openOutputStream(uri)) {
+                    if (output == null) throw new IllegalStateException("Could not open the photo destination.");
+                    output.write(bytes);
+                    output.flush();
+                }
+                ContentValues ready = new ContentValues();
+                ready.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                getContentResolver().update(uri, ready, null, null);
+            } else {
+                File folder = new File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                    "Our Life"
+                );
+                if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("Could not create the photo folder.");
+                File outputFile = new File(folder, fileName);
+                try (FileOutputStream output = new FileOutputStream(outputFile)) {
+                    output.write(bytes);
+                    output.flush();
+                }
+                MediaScannerConnection.scanFile(this, new String[]{outputFile.getAbsolutePath()}, new String[]{mimeType}, null);
+            }
+            showSaveToast("Photo saved to Pictures / Our Life.");
+        } catch (Exception error) {
+            showSaveToast("Could not save photo: " + error.getMessage());
+        }
+    }
+
+    private void downloadImageUrl(String url, String fileName) {
+        try {
+            Uri uri = Uri.parse(url);
+            String scheme = uri.getScheme();
+            if (uri.getHost() == null || !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) {
+                throw new IllegalArgumentException("This photo link is not valid.");
+            }
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (manager == null) throw new IllegalStateException("Download service is unavailable.");
+            DownloadManager.Request request = new DownloadManager.Request(uri);
+            request.setTitle(fileName);
+            request.setDescription("Saving a photo from Our Life");
+            request.setMimeType("image/*");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_PICTURES, "Our Life/" + fileName);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(true);
+            manager.enqueue(request);
+            showSaveToast("Photo download started. Check Pictures / Our Life.");
+        } catch (Exception error) {
+            showSaveToast("Could not download photo: " + error.getMessage());
+        }
+    }
+
+    private void showSaveToast(String message) {
+        runOnUiThread(() -> Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show());
     }
 
     private void registerNativeToken() {
@@ -276,6 +395,18 @@ public class MainActivity extends Activity {
                 registerNativeToken();
             } else {
                 notifyWebError("Phone notification permission was denied.");
+            }
+        } else if (requestCode == STORAGE_PERMISSION_REQUEST) {
+            String encoded = pendingPhotoBase64;
+            String name = pendingPhotoName;
+            String mime = pendingPhotoMime;
+            pendingPhotoBase64 = null;
+            pendingPhotoName = null;
+            pendingPhotoMime = null;
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED && encoded != null) {
+                saveImageData(encoded, name, mime);
+            } else {
+                showSaveToast("Storage permission was denied. The photo was not saved.");
             }
         }
     }
