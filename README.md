@@ -2,8 +2,7 @@
 
 ## Files to upload to the root of your GitHub Pages repository
 - `index.html`
-- `saimoon.png` (your photo)
-- `nadiya.png` (Nadiya's photo)
+Profile photos are selected inside Settings; compressed images are saved in each user Firestore profile.
 
 Images are loaded as local repository files; Firebase Storage is not used.
 
@@ -17,9 +16,10 @@ Images are loaded as local repository files; Firebase Storage is not used.
 - Mobile-friendly pages; Chat opens in a dedicated full-screen view.
 - Couple chat with swipe-right or Reply button, and delete-own-message.
 - Daily meals, shower, five prayers, Sunday–Thursday college attendance, and custom daily activities.
-- German A1 dated checklist for 29 Oct–31 Dec 2026. Future tasks are locked until the date; KKS appears Sunday/Monday and Tuesday only in heavy weeks 5 and 8.
+- German A1 routine: Netzwerk neu A1 Kapitel 1–12, planned from 2–30 December 2026.
 - Vocabulary categories, noun article + plural, adjective opposite, examples, and a 30/40/50-word test from saved vocabulary.
-- Photos use `saimoon.png` and `nadiya.png` in the same folder as `index.html`.
+- Profile pictures are uploaded from Settings and stored as compressed image data in Firestore. For Memories and the private area, paste a Google Drive share link and set access to “Anyone with the link”.
+- Love → Memories contains a subtle unlabeled entry to a PIN-locked private memories area. Each account sets its own six-digit PIN; PIN hashes are stored in that account profile subcollection.
 
 ## Security note
 Only the two specified Firebase UIDs are allowed. Daily logs are readable by the pair; each person writes their own. Vocabulary and German progress are private to each account. Never upload Firebase service-account private keys or passwords to GitHub.
