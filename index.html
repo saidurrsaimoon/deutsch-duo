@@ -182,7 +182,7 @@ if(b.dataset.openComposeEmoji)openComposeEmoji();
 if(b.dataset.composeEmoji){const inp=$("#chatForm textarea");if(inp){inp.value+=b.dataset.composeEmoji;inp.focus()}closeChatPopup()}
 if(b.hasAttribute("data-dismiss-chat-menu"))closeChatPopup();
 if(b.hasAttribute("data-chat-options"))openChatOptions();
-if(b.dataset.chatMenu==="pinned"){showPinnedOnly=true;chatFilter="";const box=$("#chatlist");if(box){box.innerHTML=chatMessagesHtml();box.scrollTop=0}closeChatPopup();toast("Showing pinned messages")}
+if(b.dataset.chatMenu==="pinned"){showPinnedOnly=!showPinnedOnly;chatFilter="";const box=$("#chatlist");if(box){box.innerHTML=chatMessagesHtml();box.scrollTop=0}closeChatPopup();toast(showPinnedOnly?"Showing pinned messages":"Showing all messages")}
 if(b.dataset.chatMenu==="search")openChatSearch();
 if(b.dataset.chatMenu==="clear-search"){chatFilter="";const box=$("#chatlist");if(box)box.innerHTML=chatMessagesHtml();closeChatPopup()}
 if(b.dataset.chatMenu==="themes")openChatThemePicker();
