@@ -95,6 +95,29 @@ body.chat-mode .chat-screen{background:var(--bg);color:var(--text)}
 .wa-reaction{background:color-mix(in srgb,var(--accent) 15%,var(--panel2));border-color:var(--line);color:var(--text)}
 .wa-reaction.mine{background:color-mix(in srgb,var(--accent) 30%,var(--panel));border-color:var(--accent);color:var(--text)}
 
+
+/* Compact connection feedback and clearer calendar navigation. */
+.top-actions{display:flex;align-items:center;gap:9px;min-width:0}
+.connection-pill{display:inline-flex;align-items:center;gap:5px;max-width:112px;padding:6px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:9px;line-height:1.15;font-weight:800;color:var(--muted);white-space:nowrap}
+.connection-pill:before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:var(--muted)}
+.connection-pill.available:before{background:#43c98b;box-shadow:0 0 0 3px #43c98b20}
+.connection-pill.unavailable{color:#ff9a9a;border-color:#d66b6b55}
+.connection-pill.unavailable:before{background:#ed7373}
+.calendar-heading{display:grid;grid-template-columns:38px 1fr 38px;align-items:center;text-align:center}
+.calendar-nav{width:36px;height:36px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);font-size:25px;line-height:1}
+.calendar-nav:active{transform:scale(.94)}
+.calendar-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:10px;color:var(--muted)}
+.calendar-legend span{display:inline-flex;align-items:center;gap:5px}
+.calendar-legend i{width:7px;height:7px;display:inline-block;border-radius:50%;background:var(--accent)}
+.calendar-legend .legend-meet{background:var(--accent2)}
+.calendar-legend .pill{margin-left:auto}
+.calendar-day.has-meet{border-color:color-mix(in srgb,var(--accent2) 48%,var(--line))}
+.calendar-day.has-event.has-meet i{background:linear-gradient(90deg,var(--accent) 50%,var(--accent2) 50%);width:9px;height:6px;border-radius:5px}
+.calendar-day.has-meet:not(.has-event) i{background:var(--accent2)}
+.sync-status-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.sync-status-row b{color:var(--accent);font-size:11px}
+@media(max-width:360px){.connection-pill{max-width:80px;padding:6px 7px;font-size:8px}.top-actions{gap:6px}}
+
 </style></head><body><main id="app"><section class="login"><div style="font-size:48px">♡</div><div class="eyebrow">A PRIVATE SPACE FOR TWO</div><h1>Our Life</h1><p class="muted">Loading your private space…</p><div class="panel"><div class="muted" id="bootStatus">Connecting securely. Please wait a moment.</div></div></section></main><nav id="nav" hidden></nav><div id="overlay"></div>
 <script>
 window.addEventListener("error",function(e){var s=document.getElementById("bootStatus");if(s){s.textContent="The app could not load a required file. Check your internet connection, then refresh this page.";s.style.color="#ff8b8b"}});
