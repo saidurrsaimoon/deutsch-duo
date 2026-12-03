@@ -1,7 +1,7 @@
-const CACHE_NAME = "our-life-shell-v58";
+const CACHE_NAME = "our-life-shell-v59";
 const APP_SHELL = [
   "./",
-  "./index.html",
+  "./index.html",\n  "./app.bundle.js",
   "./chat.html",
   "./manifest.json",
   "./icon-192.png",
