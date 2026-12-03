@@ -22,9 +22,13 @@ jobs:
       - run: npm install
       - run: npm run build
       - uses: actions/configure-pages@v5
+      - name: Prepare website files
+        run: |
+          mkdir site
+          cp -a *.html *.json *.js *.png site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: site
   deploy:
     environment:
       name: github-pages
