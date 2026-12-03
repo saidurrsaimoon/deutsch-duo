@@ -79,10 +79,8 @@ self.addEventListener("fetch", event => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
     if (cached) {
-      // Serve saved assets immediately; refresh them in the background while online.
-      event.waitUntil(fetch(request).then(response => {
-        if (response && (response.ok || response.type === "opaque")) return cache.put(request, response);
-      }).catch(() => {}));
+      // Serve the saved asset immediately. A new app version is fetched and
+      // installed by the versioned service worker during the next online visit.
       return cached;
     }
     try {
