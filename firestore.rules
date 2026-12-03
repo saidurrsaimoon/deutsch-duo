@@ -44,6 +44,20 @@ service cloud.firestore {
         && (!('status' in request.resource.data) || request.resource.data.status in ['planned', 'confirmed', 'done']);
     }
 
+    function validChatPinUpdate() {
+      // A member can toggle only their own pin; the partner's pin is preserved.
+      let partner = request.auth.uid == allowedUids()[0] ? allowedUids()[1] : allowedUids()[0];
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(["pinnedBy", "pinnedAt"])
+        && request.resource.data.pinnedBy is list
+        && request.resource.data.pinnedBy.size() <= 2
+        && request.resource.data.pinnedBy.hasOnly(allowedUids())
+        && (request.resource.data.pinnedBy.hasAny([request.auth.uid])
+            != resource.data.get("pinnedBy", []).hasAny([request.auth.uid]))
+        && (request.resource.data.pinnedBy.hasAny([partner])
+            == resource.data.get("pinnedBy", []).hasAny([partner]))
+        && request.resource.data.pinnedAt is timestamp;
+    }
+
     function validChatReactionUpdate() {
       // A user may add, change, clear with null, or delete only their own reaction.
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
@@ -183,11 +197,7 @@ service cloud.firestore {
           )
         )
         ||
-        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["pinnedBy", "pinnedAt"])
-          && request.resource.data.pinnedBy is list
-          && request.resource.data.pinnedBy.size() <= 2
-          && request.resource.data.pinnedBy.hasOnly(allowedUids())
-          && request.resource.data.pinnedAt is timestamp)
+        validChatPinUpdate()
         ||
         validChatReactionUpdate()
       );
