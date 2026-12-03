@@ -39,21 +39,21 @@ self.addEventListener("fetch", event => {
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       const cached = await caches.match("./index.html");
-      const refresh = fetch(request).then(async fresh => {
+      try {
+        const fresh = await fetch(request, { cache: "no-store" });
         if (fresh.ok) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put("./index.html", fresh.clone());
+          return fresh;
         }
+        if (cached) return cached;
         return fresh;
-      });
-      if (cached) {
-        event.waitUntil(refresh.catch(() => {}));
-        return cached;
+      } catch {
+        if (cached) return cached;
+        return new Response("Please connect to the internet and open Our Life again.", {
+          status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
       }
-      try { return await refresh; }
-      catch { return new Response("Please connect to the internet and open Our Life again.", {
-        status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" }
-      }); }
     })());
     return;
   }
