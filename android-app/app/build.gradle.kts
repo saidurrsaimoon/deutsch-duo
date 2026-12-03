@@ -11,8 +11,8 @@ android {
         applicationId = "com.saimoon.ourlife"
         minSdk = 23
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.11"
+        versionCode = 13
+        versionName = "1.12"
     }
     buildFeatures { compose = true }
     compileOptions {
