@@ -105,7 +105,7 @@ setTimeout(function(){var s=document.getElementById("bootStatus");if(s&&s.textCo
 // Load Firebase SDK from Google's CDN first, then use jsDelivr if that host is unavailable.
 async function loadFirebaseModule(path){
  const primary="https://www.gstatic.com/firebasejs/10.12.2/"+path+".js";
- const fallback="https://cdn.jsdelivr.net/npm/firebase@10.12.2/"+path+".js";
+ const fallback="https://esm.sh/firebase@10.12.2/"+path.replace(/^firebase-/,"").replace(/\.js$/,"")+"?bundle";
  try{return await import(primary)}
  catch(primaryError){
   console.warn("Firebase primary CDN failed; trying fallback:",path,primaryError);
