@@ -270,7 +270,7 @@ if(b.dataset.deleteMessage){const m=data.chat.find(x=>x.id===b.dataset.deleteMes
 if(b.id==="unlockPrivate")unlockPrivate();if(b.id==="savePrivate")savePrivate();if(b.id==="addPrivateLink"){const box=$("#privateLinks");if(box){const input=document.createElement("input");input.className="field";input.name="privateLink";input.type="url";input.placeholder="Paste another Google Drive link";box.append(input)}}if(b.id==="lockPrivate"){privateKey=null;privateItems=[];if(privateUnsub){privateUnsub();privateUnsub=null}render(true)}if(b.dataset.privateLink)window.open(b.dataset.privateLink,"_blank","noopener");if(b.id==="saveProfile"){const file=$("#profileFile")?.files?.[0];if(!file){toast("Choose a profile photo first.");return}try{const photoData=await compressImage(file,640,360000);await setDoc(doc(db,"users",user.uid),{photoData,name:names[user.uid]},{merge:true});toast("Profile photo saved.");render()}catch(err){toast("Photo save failed: "+err.message)}}
 });
 document.addEventListener("input",e=>{const form=e.target.closest?.("#entryForm,#entryEditForm");if(form)persistEntryDraft(form)});
-document.addEventListener("change",e=>{const form=e.target.closest?.("#entryForm");if(form)persistEntryDraft(form)});
+document.addEventListener("change",e=>{const form=e.target.closest?.("#entryForm,#entryEditForm");if(form)persistEntryDraft(form)});
 document.addEventListener("submit",async e=>{
  if(e.target.id==="privateEditForm"){
   e.preventDefault();if(!privateKey){toast("Unlock private moments first.");return}
