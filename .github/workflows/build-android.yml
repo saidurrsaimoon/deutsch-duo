@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/build-android.yml'
       - 'android-app/**'
+      - 'app.js'
+      - 'index.html'
+      - 'sw.js'
   workflow_dispatch:
 
 permissions:
