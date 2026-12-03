@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setCacheMode(isOnline() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
         settings.setSupportZoom(false);
 
         // Keep the site's service-worker app shell available for offline launches.
@@ -97,7 +97,7 @@ public class MainActivity extends Activity {
                 ServiceWorkerController controller = ServiceWorkerController.getInstance();
                 controller.getServiceWorkerWebSettings().setBlockNetworkLoads(false);
                 controller.getServiceWorkerWebSettings().setCacheMode(
-                    WebSettings.LOAD_NO_CACHE
+                    isOnline() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK
                 );
             } catch (Exception ignored) {}
         }
