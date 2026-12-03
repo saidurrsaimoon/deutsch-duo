@@ -102,9 +102,29 @@ window.addEventListener("unhandledrejection",function(e){var s=document.getEleme
 setTimeout(function(){var s=document.getElementById("bootStatus");if(s&&s.textContent.indexOf("Connecting")>=0){s.textContent="This is taking longer than expected. Check your internet connection, then refresh.";s.style.color="#ffb86b"}},12000);
 </script>
 <script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,collection,addDoc,deleteDoc,doc,getDoc,setDoc,updateDoc,onSnapshot,query,orderBy,limit,serverTimestamp,arrayUnion,arrayRemove,deleteField,writeBatch,enableIndexedDbPersistence}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// Load Firebase SDK from Google's CDN first, then use jsDelivr if that host is unavailable.
+async function loadFirebaseModule(path){
+ const primary="https://www.gstatic.com/firebasejs/10.12.2/"+path+".js";
+ const fallback="https://cdn.jsdelivr.net/npm/firebase@10.12.2/"+path+".js";
+ try{return await import(primary)}
+ catch(primaryError){
+  console.warn("Firebase primary CDN failed; trying fallback:",path,primaryError);
+  try{return await import(fallback)}
+  catch(fallbackError){
+   const status=document.getElementById("bootStatus");
+   if(status){status.textContent="Could not download Firebase ("+path+"). Please switch network or disable data-saving / content-blocking, then reload.";status.style.color="#ff8b8b"}
+   throw fallbackError;
+  }
+ }
+}
+const [firebaseApp,firebaseAuth,firebaseStore]=await Promise.all([
+ loadFirebaseModule("firebase-app"),
+ loadFirebaseModule("firebase-auth"),
+ loadFirebaseModule("firebase-firestore")
+]);
+const {initializeApp}=firebaseApp;
+const {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail}=firebaseAuth;
+const {getFirestore,collection,addDoc,deleteDoc,doc,getDoc,setDoc,updateDoc,onSnapshot,query,orderBy,limit,serverTimestamp,arrayUnion,arrayRemove,deleteField,writeBatch,enableIndexedDbPersistence}=firebaseStore;
 const cfg={apiKey:"AIzaSyBwsCFD4YzcoCD_vbEHm5jfxStzcdamLHU",authDomain:"deutsch-duo-8f489.firebaseapp.com",projectId:"deutsch-duo-8f489",storageBucket:"deutsch-duo-8f489.firebasestorage.app",messagingSenderId:"660528509397",appId:"1:660528509397:web:491213214b8f86d2818d5c"};
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
  enableIndexedDbPersistence(db).catch(error=>console.warn("Offline Firestore cache is unavailable:",error.code||error.message));
