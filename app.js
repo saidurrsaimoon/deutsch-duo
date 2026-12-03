@@ -6,7 +6,8 @@ const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
  enableMultiTabIndexedDbPersistence(db).catch(error=>console.warn("Multi-tab offline cache is unavailable:",error.code||error.message));
 const allowed=["R0xCX48rkDa9VyyK7tDkyyH5qIk1","lGnuAexcJzaJLMsIjYKeR4bzyXJ3"],names={"R0xCX48rkDa9VyyK7tDkyyH5qIk1":"Saimoon","lGnuAexcJzaJLMsIjYKeR4bzyXJ3":"Nadiya"};
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let calendarOffset=0;\nlet user=null,tab=(location.pathname.endsWith("/chat.html")||new URLSearchParams(location.search).get("page")==="chat")?"chat":"home",privateKey=null,privateItems=[],privateUnsub=null,unsubs=[],data={moments:[],letters:[],dates:[],meets:[],chat:[]},profiles={},opened=null,editMessage=null,heartbeat=null,replyMessage=null,chatFilter="",chatWallpaper=0,otherTyping=false,typingLastSent=0,typingTimer=null,notificationPrimed=new Set(),showPinnedOnly=false,activeMenuMessage=null;
+let calendarOffset=0;
+let user=null,tab=(location.pathname.endsWith("/chat.html")||new URLSearchParams(location.search).get("page")==="chat")?"chat":"home",privateKey=null,privateItems=[],privateUnsub=null,unsubs=[],data={moments:[],letters:[],dates:[],meets:[],chat:[]},profiles={},opened=null,editMessage=null,heartbeat=null,replyMessage=null,chatFilter="",chatWallpaper=0,otherTyping=false,typingLastSent=0,typingTimer=null,notificationPrimed=new Set(),showPinnedOnly=false,activeMenuMessage=null;
 const otherUid=()=>allowed.find(x=>x!==user?.uid),otherName=()=>names[otherUid()]||"Nadiya",today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")},profile=()=>profiles[user?.uid]||{};
 window.onNativePushToken=async token=>{
  if(!user||!allowed.includes(user.uid)||!token)return;
