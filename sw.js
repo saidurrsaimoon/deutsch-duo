@@ -1,4 +1,4 @@
-const CACHE_NAME = "our-life-shell-v56";
+const CACHE_NAME = "our-life-shell-v57";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -31,10 +31,10 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
   const sameOrigin = url.origin === self.location.origin;
-  const firebaseStatic = url.hostname === "www.gstatic.com" || url.hostname === "cdn.jsdelivr.net";
+
 
   // Never cache Firebase data/auth endpoints or other third-party requests.
-  if (!sameOrigin && !firebaseStatic) return;
+  if (!sameOrigin) return;
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
@@ -63,7 +63,7 @@ self.addEventListener("fetch", event => {
     if (cached) return cached;
     try {
       const fresh = await fetch(request);
-      if (fresh.ok && (sameOrigin || firebaseStatic)) {
+      if (fresh.ok && sameOrigin) {
         const cache = await caches.open(CACHE_NAME);
         cache.put(request, fresh.clone());
       }
