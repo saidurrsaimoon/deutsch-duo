@@ -99,6 +99,7 @@ body.chat-mode .chat-screen{background:var(--bg);color:var(--text)}
 <script>
 window.addEventListener("error",function(e){var s=document.getElementById("bootStatus");if(s){s.textContent="The app could not load a required file. Check your internet connection, then refresh this page.";s.style.color="#ff8b8b"}});
 window.addEventListener("unhandledrejection",function(e){var s=document.getElementById("bootStatus");if(s){s.textContent="The app could not connect. Please refresh and try again.";s.style.color="#ff8b8b"}});
+setTimeout(function(){var s=document.getElementById("bootStatus");if(s&&s.textContent.indexOf("Connecting")>=0){s.textContent="This is taking longer than expected. Check your internet connection, then refresh.";s.style.color="#ffb86b"}},12000);
 </script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -429,5 +430,5 @@ document.addEventListener("pointermove",e=>{if(momentHoldTimer&&Math.hypot(e.cli
 document.addEventListener("contextmenu",e=>{const memory=e.target.closest("[data-open-moment]");if(memory){e.preventDefault();clearTimeout(momentHoldTimer);momentHoldTimer=null;openMomentMenu(memory.dataset.openMoment);return}const entry=e.target.closest(".entry-card[data-open-entry][data-id]");if(entry){e.preventDefault();clearTimeout(entryHoldTimer);entryHoldTimer=null;openEntryMenu(entry.dataset.openEntry,entry.dataset.id);return}const bubble=e.target.closest("[data-message-id]");if(bubble){e.preventDefault();clearTimeout(messageHoldTimer);messageHoldTimer=null;openMessageMenu(bubble.dataset.messageId)}});
 
 window.addEventListener("popstate",()=>{tab=(location.pathname.endsWith("/chat.html")||new URLSearchParams(location.search).get("page")==="chat")?"chat":"home";if(user)render(true)});
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update().catch(()=>{})).catch(()=>{}));
 </script></body></html>
